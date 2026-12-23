@@ -53,7 +53,9 @@ export function errMsg(e) {
   if (/column .*(does not exist|in the schema cache)|PGRST204|42703/i.test(m)) return "La base n'est pas à jour : exécutez la dernière migration de supabase/migrations dans Supabase.";
   if (/relation .* does not exist|PGRST205|42P01/i.test(m)) return "La base n'est pas à jour : exécutez la dernière migration de supabase/migrations dans Supabase.";
   if (/anonymous sign-ins are disabled|signups not allowed|signup_disabled/i.test(m)) return 'Les prénoms ne sont pas encore activés sur ce carnet (réglage Supabase, voir le README).';
-  if (/failed to fetch|network|load failed/i.test(m)) return 'Pas de connexion internet, réessayez.';
+  if (/failed to fetch|network|load failed/i.test(m)) return typeof navigator !== 'undefined' && navigator.onLine === false
+    ? 'Pas de connexion internet, réessayez.'
+    : 'Le serveur du carnet ne répond pas. Réessayez plus tard (la base est peut-être en pause).';
   if (/row-level security|permission denied|42501|unauthorized|403/i.test(m)) return 'Action réservée à Matthieu et Azéline.';
   if (/invalid login credentials/i.test(m)) return 'E-mail ou mot de passe incorrect.';
   if (/email not confirmed/i.test(m)) return "Ce compte n'est pas encore confirmé dans Supabase.";

@@ -212,6 +212,47 @@ export async function deleteStay(id) {
   if (error) throw error;
 }
 
+/* ---------- Voyages (éditeurs seulement) ---------- */
+const num = (v) => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
+const toItem = (r) => ({ id: r.id, tripId: r.trip_id, kind: r.kind, title: r.title, day: r.day || '', time: r.at_time ? r.at_time.slice(0, 5) : '',
+  amount: r.amount == null ? null : Number(r.amount), booked: r.booked, link: r.link || '', note: r.note || '' });
+const toTrip = (r) => ({ id: r.id, title: r.title, city: r.city || '', start: r.start_date || '', end: r.end_date || '', currency: r.currency,
+  budget: r.budget == null ? null : Number(r.budget), note: r.note || '', items: (r.trip_items || []).map(toItem) });
+
+/* Renvoie null si la migration 008 n'a pas encore été exécutée */
+export async function fetchTrips() {
+  const { data, error } = await supabase.from('trips').select('*, trip_items(*)').order('start_date', { ascending: true, nullsFirst: false });
+  if (error) { if (missingTable(error)) return null; throw error; }
+  return data.map(toTrip);
+}
+
+export async function saveTrip(t) {
+  const row = { title: t.title.trim(), city: t.city.trim(), start_date: t.start || null, end_date: t.start ? t.end || t.start : null,
+    currency: t.currency, budget: num(t.budget), note: t.note.trim() };
+  const q = t.id ? supabase.from('trips').update(row).eq('id', t.id) : supabase.from('trips').insert(row);
+  const { data, error } = await q.select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+export async function saveTripItem(it) {
+  const row = { trip_id: it.tripId, kind: it.kind, title: it.title.trim(), day: it.day || null, at_time: it.day && it.time ? it.time : null,
+    amount: num(it.amount), booked: !!it.booked, link: (it.link || '').trim(), note: (it.note || '').trim() };
+  const q = it.id ? supabase.from('trip_items').update(row).eq('id', it.id) : supabase.from('trip_items').insert(row);
+  const { error } = await q;
+  if (error) throw error;
+}
+
+export async function deleteTrip(id) {
+  const { error } = await supabase.from('trips').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteTripItem(id) {
+  const { error } = await supabase.from('trip_items').delete().eq('id', id);
+  if (error) throw error;
+}
+
 /* ---------- Personnes : prénoms et réactions (j'aime, fait / à faire) ---------- */
 
 /* Renvoie null si la migration 006 n'a pas encore été exécutée */
