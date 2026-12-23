@@ -385,3 +385,22 @@ code{font-size:.92em;background:var(--tan-soft);padding:1px 5px;border-radius:5p
 .cphoto{border:0;padding:0;background:none;cursor:zoom-in;border-radius:14px;overflow:hidden;margin-top:4px;line-height:0}
 .cphoto img{max-width:220px;max-height:220px;object-fit:cover;border-radius:14px}
 .link-btn.muted-link{color:var(--muted);font-weight:600;font-size:13px;margin-top:2px}
+
+/* Voyages et Ailleurs */
+input[type=time],select{width:100%;border:1.5px solid var(--tan);border-radius:14px;padding:12px 14px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px;min-width:0}
+input[type=date]{min-width:0}
+.sheet-bar h2.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tday{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.tday .stays{align-self:stretch}
+.stay-bar.k-activite{background:var(--accent)}
+.stay-bar.k-repas{background:var(--c-night)}
+.stay-bar.k-logement{background:var(--c-culture)}
+.stay-bar.k-transport{background:var(--c-view)}
+.stay-bar.k-depense{background:var(--muted)}
+.lrow.city{grid-template-columns:1fr}
+.idea{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start;padding:12px 0;border-bottom:1.5px solid var(--tan-soft)}
+.idea-btns{display:flex;gap:16px;flex-wrap:wrap}
+.idea .opts{margin-top:8px}
+.idea .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+form.searchrow{flex-direction:row;gap:10px}
+.tday + .tday{margin-top:4px}

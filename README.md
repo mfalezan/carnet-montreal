@@ -15,10 +15,12 @@ Nos adresses testées à Montréal, sur une carte. Web app installable sur tél�
 | Écriture | Ajout à sa position GPS ou en touchant la carte, modification (y compris déplacer le point), visites, photos multiples avec couverture, suppression |
 | Parcours | Listes ordonnées de lieux (« Un dimanche sur le Plateau »), affichées sur la carte avec étapes numérotées et tracé, itinéraire à pied, lien direct (`/?parcours=…`) |
 | Menu | Bouton en haut à gauche : toutes les fonctionnalités, avec un cadenas sur ce qui est réservé à vous deux |
-| Régions | Lieux hors de Montréal (Québec, Laurentides…), filtre par région, recherche d'adresse au Québec et en Ontario |
+| Régions | Lieux hors de Montréal (Québec, Laurentides…), filtre par région, recherche d'adresse partout, Montréal en priorité |
 | Avis des visiteurs | Prénom sans mot de passe (compte anonyme Supabase), « j'aime », « à faire / fait », commentaires avec photo, « Ma liste » |
 | Convertisseur | $ CA ↔ €, taxes du Québec et pourboire, taux BCE (Frankfurter) gardé hors connexion |
 | Calendrier | Qui vient vous voir et quand, visible et modifiable par vous deux seulement |
+| Voyages | Programme jour par jour, réservations, budget et envies, visibles par vous deux seulement |
+| Ailleurs | Pour n'importe quelle ville : vos adresses, puis des idées tirées d'OpenStreetMap (Overpass) |
 | Comptes | E-mail + mot de passe Supabase, écriture réservée aux comptes de la table `editors` | ; visiteurs : simple prénom
 | Photos | Redimensionnées dans le téléphone avant envoi (1600 px + miniature 480 px), stockées dans Supabase Storage |
 
@@ -74,6 +76,7 @@ Quand une nouvelle version ajoute des colonnes ou des tables, un fichier appara�
 | `005_calendrier.sql` | calendrier des visites, visible par vous deux seulement |
 | `006_personnes.sql` | prénoms, « j'aime » et « fait / à faire » par personne |
 | `007_commentaires.sql` | commentaires avec photo (après la 006) |
+| `008_voyages.sql` | voyages (programme, réservations, budget, envies), visibles par vous deux seulement |
 
 Une base créée directement avec la dernière version de `schema.sql` est déjà à jour.
 

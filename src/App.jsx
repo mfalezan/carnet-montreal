@@ -10,6 +10,9 @@ import ConverterSheet from './components/ConverterSheet.jsx';
 import { useRate } from './hooks/useRate.js';
 import CalendarSheet, { fmtStay } from './components/CalendarSheet.jsx';
 import { useStays } from './hooks/useStays.js';
+import TripsSheet, { fmtTrip } from './components/TripSheets.jsx';
+import ExploreSheet from './components/ExploreSheet.jsx';
+import { useTrips } from './hooks/useTrips.js';
 import { usePeople } from './hooks/usePeople.js';
 import { NamePrompt, ProfileSheet } from './components/People.jsx';
 import { AddSheet, EditSheet } from './components/PlaceSheets.jsx';
@@ -22,7 +25,7 @@ import { usePlaces } from './hooks/usePlaces.js';
 import { usePosition } from './hooks/usePosition.js';
 import { distance, fmtDist } from './lib/geo.js';
 import * as api from './lib/api.js';
-import { errMsg, norm, reduceMotion, today, where } from './lib/utils.js';
+import { errMsg, gmapsUrl, norm, reduceMotion, today, where } from './lib/utils.js';
 
 const DEFAULT_WHO = 'deux';
 
@@ -34,6 +37,9 @@ export default function App() {
   const fx = useRate();
   const cal = useStays(auth.isEditor);
   const people = usePeople(auth);
+  const tr = useTrips(auth.isEditor);
+  const [tripId, setTripId] = useState(null);
+  const [explore, setExplore] = useState({ city: null });
   const me = usePosition();
   const [nearby, setNearby] = useState(false);
   /* Lieux enrichis : distance, réactions de chacun, et la mienne */
@@ -362,10 +368,20 @@ export default function App() {
   });
   const reactOn = (placeId) => (patch) => requireMe((who) => people.react(placeId, patch, who.id).catch((e) => toast(errMsg(e))));
 
+  /* ---------- Voyages ---------- */
+  const tripsWrite = (fn) => async (arg) => { const out = await fn(arg); await tr.reload(); return out; };
+  /* Une idée d'« Ailleurs » rejoint les envies d'un voyage (créé au besoin) */
+  const addIdea = async (idea, id, city) => {
+    const target = id || await api.saveTrip({ title: city.name, city: city.name, start: '', end: '', currency: 'CAD', budget: '', note: '' });
+    await api.saveTripItem({ tripId: target, kind: 'activite', title: idea.name, link: gmapsUrl(idea) });
+    await tr.reload();
+  };
+
   /* ---------- Menu ---------- */
   const openList = (tab) => { setListTab(tab); setSheet({ t: 'list' }); };
   const todayStr = today();
   const nextStay = cal.stays.find((st) => st.end >= todayStr);
+  const nextTrip = tr.trips.find((t) => t.start && t.end >= todayStr);
   const mineN = (f) => placesD.filter((p) => p.mine && f(p.mine)).length;
   const myCounts = mineN((m) => m.status === 'a_faire') + ' à faire · ' + mineN((m) => m.status === 'fait') + ' fait' + (mineN((m) => m.status === 'fait') > 1 ? 's' : '') + ' · ' + mineN((m) => m.liked) + " j'aime";
   const menuSections = [
@@ -373,6 +389,7 @@ export default function App() {
       { key: 'map', icon: I.map, label: 'La carte', sub: 'Nos adresses autour de vous', active: !sheet && !routeId, onClick: () => { setSheet(null); exitRoute(); } },
       { key: 'list', icon: I.list, label: 'Tous les lieux', sub: 'La liste complète, triée et filtrée', badge: places.length || null, onClick: () => openList('places') },
       ...(rt.available || auth.isEditor ? [{ key: 'routes', icon: I.walk, label: 'Parcours', sub: 'Des balades toutes prêtes à suivre', badge: rt.routes.length || null, active: !!routeId, onClick: () => openList('routes') }] : []),
+      { key: 'explore', icon: I.pin, label: 'Ailleurs', sub: 'Quoi faire dans une autre ville', active: sheet && sheet.t === 'explore', onClick: () => setSheet({ t: 'explore' }) },
     ] },
     { title: 'Outils', items: [
       { key: 'fx', icon: I.money, label: 'Convertisseur $ CA → €', sub: fx.rate ? '1 $ CA = ' + fx.rate.toFixed(2).replace('.', ',') + ' € · taxes et pourboire' : 'Avec taxes et pourboire', active: sheet && sheet.t === 'fx', onClick: () => setSheet({ t: 'fx' }) },
@@ -384,6 +401,8 @@ export default function App() {
     { title: 'Nous deux', items: auth.isEditor ? [
       { key: 'cal', icon: I.calendar, label: 'Calendrier des visites', lock: true, active: sheet && sheet.t === 'cal', onClick: () => setSheet({ t: 'cal' }),
         sub: nextStay ? (nextStay.start <= todayStr ? 'En ce moment : ' : 'Prochaine : ') + nextStay.guests + ', ' + fmtStay(nextStay) : 'Qui vient vous voir, et quand' },
+      { key: 'trips', icon: I.route, label: 'Voyages', lock: true, active: sheet && sheet.t === 'trips', onClick: () => { setTripId(null); setSheet({ t: 'trips' }); },
+        sub: nextTrip ? nextTrip.title + ' · ' + fmtTrip(nextTrip) : 'Programme, réservations, budget, envies' },
       { key: 'add', icon: I.plus, label: 'Ajouter un lieu', sub: 'À votre position ou par son adresse', lock: true, onClick: startAdd },
     ] : [] },
   ];
@@ -536,6 +555,17 @@ export default function App() {
         <CalendarSheet cal={cal} toast={toast} onClose={() => setSheet(null)}
           onSave={async (st) => { await api.saveStay(st); await cal.reload(); }}
           onDelete={async (id) => { await api.deleteStay(id); await cal.reload(); }} />
+      )}
+      {sheet && sheet.t === 'trips' && auth.isEditor && (
+        <TripsSheet data={tr} openId={tripId} setOpenId={setTripId} onClose={() => setSheet(null)}
+          onSaveTrip={tripsWrite(api.saveTrip)} onDeleteTrip={tripsWrite(api.deleteTrip)}
+          onSaveItem={tripsWrite(api.saveTripItem)} onDeleteItem={tripsWrite(api.deleteTripItem)}
+          onExplore={() => setSheet({ t: 'explore' })} />
+      )}
+      {sheet && sheet.t === 'explore' && (
+        <ExploreSheet state={explore} setState={setExplore} places={places} trips={tr.trips} isEditor={auth.isEditor && tr.available}
+          onAdd={addIdea} toast={toast} onClose={() => setSheet(null)}
+          onPick={(id) => { setRouteId(null); openDetail(id); }} />
       )}
       {sheet && sheet.t === 'me' && (
         <ProfileSheet people={people} places={placesD} auth={auth} toast={toast} onClose={() => setSheet(null)}

@@ -10,6 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Lire un lieu
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
-          curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/places?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_KEY }}" -o /dev/null
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Secrets SUPABASE_URL et SUPABASE_KEY manquants (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          curl -fsS "$SUPABASE_URL/rest/v1/places?select=id&limit=1" -H "apikey: $SUPABASE_KEY" -o /dev/null
